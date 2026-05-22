@@ -1,0 +1,72 @@
+-- 1. Create the Users Table
+-- Stores both Admins and Customers
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    role ENUM('admin', 'customer') DEFAULT 'customer',
+    tokens INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 2. Create the Food Items Table
+CREATE TABLE food_items (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    price INT NOT NULL,
+    stock INT NOT NULL,
+    image_name VARCHAR(255),
+    category VARCHAR(50) DEFAULT 'General'
+);
+
+-- 3. Create the Shop Settings Table (For the Open/Close feature)
+CREATE TABLE shop_settings (
+    id INT PRIMARY KEY,
+    is_open TINYINT(1) DEFAULT 1,
+    opening_hours VARCHAR(100) DEFAULT '10:00 AM - 10:00 PM'
+);
+
+-- 4. Create the Orders Table (Feature: Order History)
+CREATE TABLE orders (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT,
+    food_name VARCHAR(255),
+    amount_paid INT,
+    order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- 5. Create the Reviews Table (Feature: Star Ratings)
+CREATE TABLE reviews (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    food_id INT,
+    user_id INT,
+    rating INT CHECK (rating BETWEEN 1 AND 5),
+    comment TEXT,
+    review_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (food_id) REFERENCES food_items(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- 6. TOP-UP REQUESTS TABLE
+-- Manages cash-to-token transaction approvals and hosts the notification messaging system
+CREATE TABLE IF NOT EXISTS `topup_requests` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `user_id` INT NOT NULL,
+  `amount` INT NOT NULL,
+  `transaction_id` VARCHAR(100) NOT NULL UNIQUE,
+  `status` ENUM('pending', 'approved', 'rejected') DEFAULT 'pending',
+  `admin_message` TEXT DEFAULT NULL, -- Populated by admin, triggers the 🔔 notification badge on shop.php
+  `request_date` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+)
+-- 7. Insert Default Admin and Shop Settings
+-- Default Password is 'admin123' (You can change this later)
+INSERT INTO users (username, password, role, tokens) VALUES ('admin', 'admin123', 'admin', 0);
+INSERT INTO shop_settings (id, is_open, opening_hours) VALUES (1, 1, '10:00 AM - 11:00 PM');
+
+-- 8. Insert some Sample Food to get you started
+INSERT INTO food_items (name, price, stock, image_name, category) VALUES 
+('Classic Burger', 150, 10, 'burger.jpg', 'Fast Food'),
+('Peri Peri Fries', 80, 15, 'fries.jpg', 'Snacks'),
+('Cold Coffee', 120, 5, 'coffee.jpg', 'Drinks');
